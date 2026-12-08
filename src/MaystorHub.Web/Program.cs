@@ -1,4 +1,5 @@
 using MaystorHub.Web.Data;
+using MaystorHub.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,12 +33,18 @@ builder.Services.AddAntiforgery(options =>
 });
 builder.Services.AddControllersWithViews();
 builder.Services.AddRazorPages();
+builder.Services.AddScoped<OfferService>();
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
+    if (app.Configuration["Demo:MasterPassword"] is { Length: > 0 } demoPassword)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await DevelopmentMasterSeeder.SeedAsync(scope.ServiceProvider, demoPassword);
+    }
 }
 else
 {

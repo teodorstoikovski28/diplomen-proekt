@@ -1,4 +1,38 @@
-@{ ViewData["Title"] = "Оферти"; }
-<h1>Оферти</h1>
-<p class="text-muted">Офертите ще бъдат видими само за клиента и майстора, свързани със съответната заявка.</p>
-<div class="alert alert-light border">Работният поток за изпращане и приемане на оферти ще бъде реализиран в Етап 2.</div>
+@model IReadOnlyList<OfferOpportunity>
+@{
+    ViewData["Title"] = "Заявки за оферта";
+}
+
+<h1>Заявки за оферта</h1>
+<p class="text-muted">Отворени заявки в категориите на твоя профил.</p>
+
+@if (TempData["OfferNotice"] is string message)
+{
+    <p class="alert alert-info" role="status">@message</p>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">В момента няма подходящи заявки.</p>
+}
+
+<div class="vstack gap-3">
+    @foreach (var request in Model)
+    {
+        <article class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">@request.Title</h2>
+                <p>@request.Description</p>
+                <p class="small text-muted">@request.Category · @request.City</p>
+                @if (request.HasOffer)
+                {
+                    <span class="badge text-bg-light">Изпратена оферта</span>
+                }
+                else
+                {
+                    <a asp-action="Create" asp-route-id="@request.Id" class="btn btn-success">Предложи оферта</a>
+                }
+            </div>
+        </article>
+    }
+</div>

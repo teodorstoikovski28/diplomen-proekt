@@ -26,6 +26,10 @@
                         {
                             <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Requests" asp-action="Mine">Моите заявки</a></li>
                         }
+                        @if (User.IsInRole("Master"))
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Offers" asp-action="Index">Заявки за оферта</a></li>
+                        }
                         <li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Index">Оценки</a></li>
                     </ul>
                     <partial name="_LoginPartial" />

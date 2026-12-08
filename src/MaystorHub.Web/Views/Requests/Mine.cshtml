@@ -39,7 +39,8 @@
                     <span class="badge text-bg-light">@status</span>
                 </div>
                 <p>@request.Description</p>
-                <p class="small text-muted mb-0">@request.ServiceCategory?.Name · @request.City</p>
+                <p class="small text-muted">@request.ServiceCategory?.Name · @request.City</p>
+                <a asp-action="Details" asp-route-id="@request.Id" class="btn btn-outline-primary">Виж офертите</a>
             </div>
         </article>
     }

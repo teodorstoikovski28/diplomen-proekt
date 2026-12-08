@@ -24,6 +24,26 @@ public class RequestsController(ApplicationDbContext db) : Controller
 
     [Authorize]
     [HttpGet]
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    {
+        var clientUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (clientUserId is null)
+        {
+            return Forbid();
+        }
+
+        var request = await db.ServiceRequests
+            .AsNoTracking()
+            .Include(request => request.ServiceCategory)
+            .Include(request => request.Offers.OrderBy(offer => offer.CreatedAtUtc))
+                .ThenInclude(offer => offer.MasterProfile)
+            .SingleOrDefaultAsync(request => request.Id == id && request.ClientUserId == clientUserId, cancellationToken);
+
+        return request is null ? NotFound() : View(request);
+    }
+
+    [Authorize]
+    [HttpGet]
     public async Task<IActionResult> Mine(CancellationToken cancellationToken)
     {
         var clientUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
