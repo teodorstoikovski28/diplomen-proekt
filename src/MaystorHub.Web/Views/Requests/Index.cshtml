@@ -1,7 +1,9 @@
 @model IEnumerable<MaystorHub.Web.Models.ServiceRequest>
 @{ ViewData["Title"] = "Активни заявки"; }
-<h1>Активни заявки</h1>
-<p class="text-muted">На тази страница ще се показват отворени заявки без публично разкриване на точния адрес.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="mb-0">Активни заявки</h1>
+    <a asp-action="Create" class="btn btn-success">Нова заявка</a>
+</div>
 <div class="row g-3">
 @foreach (var request in Model)
 {

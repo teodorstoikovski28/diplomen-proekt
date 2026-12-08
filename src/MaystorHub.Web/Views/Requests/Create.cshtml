@@ -1,0 +1,54 @@
+@model CreateServiceRequestInput
+@{
+    ViewData["Title"] = "Нова заявка";
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <h1>Нова заявка</h1>
+        <p class="text-muted">
+            Въведеното ще се вижда в „Активни заявки“. Остави само града и описание на работата без точен адрес или телефон.
+        </p>
+
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="alert alert-warning">В момента няма активни категории за нови заявки.</p>
+        }
+        else
+        {
+            <form asp-action="Create" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+                <div class="mb-3">
+                    <label asp-for="ServiceCategoryId" class="form-label"></label>
+                    <select asp-for="ServiceCategoryId" asp-items="Model.Categories" class="form-select" required>
+                        <option value="">Избери категория</option>
+                    </select>
+                    <span asp-validation-for="ServiceCategoryId" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Title" class="form-label"></label>
+                    <input asp-for="Title" class="form-control" maxlength="120" required />
+                    <span asp-validation-for="Title" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label"></label>
+                    <textarea asp-for="Description" class="form-control" rows="5" minlength="20" maxlength="3000"
+                              aria-describedby="description-help" required></textarea>
+                    <div id="description-help" class="form-text">Опиши нужната работа с поне 20 знака.</div>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="City" class="form-label"></label>
+                    <input asp-for="City" class="form-control" maxlength="80" required />
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </div>
+                <button type="submit" class="btn btn-success">Публикувай заявката</button>
+                <a asp-action="Mine" class="btn btn-outline-secondary">Към моите заявки</a>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
