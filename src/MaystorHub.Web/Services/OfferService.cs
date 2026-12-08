@@ -14,6 +14,13 @@ public enum OfferSubmissionResult
     AlreadySubmitted
 }
 
+public enum OfferAcceptanceResult
+{
+    Accepted,
+    NotFound,
+    Unavailable
+}
+
 public sealed class OfferService(ApplicationDbContext db)
 {
     public Task<int?> FindApprovedMasterIdAsync(string userId, CancellationToken cancellationToken) =>
@@ -23,10 +30,12 @@ public sealed class OfferService(ApplicationDbContext db)
             .SingleOrDefaultAsync(cancellationToken);
 
     public Task<List<OfferOpportunity>> ListAsync(int masterId, string userId, CancellationToken cancellationToken) =>
-        Opportunities(masterId, userId).ToListAsync(cancellationToken);
+        ToOpportunities(EligibleRequests(masterId, userId).OrderByDescending(request => request.CreatedAtUtc), masterId)
+            .ToListAsync(cancellationToken);
 
     public Task<OfferOpportunity?> FindAsync(int requestId, int masterId, string userId, CancellationToken cancellationToken) =>
-        Opportunities(masterId, userId).SingleOrDefaultAsync(request => request.Id == requestId, cancellationToken);
+        ToOpportunities(EligibleRequests(masterId, userId).Where(request => request.Id == requestId), masterId)
+            .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<OfferSubmissionResult> SubmitAsync(
         int requestId,
@@ -78,18 +87,76 @@ public sealed class OfferService(ApplicationDbContext db)
         }
     }
 
-    private IQueryable<OfferOpportunity> Opportunities(int masterId, string userId) =>
+    public async Task<OfferAcceptanceResult> AcceptAsync(
+        int requestId,
+        int offerId,
+        string clientUserId,
+        CancellationToken cancellationToken)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            IsolationLevel.ReadCommitted, cancellationToken);
+
+        var ownedRequest = db.ServiceRequests.Where(request =>
+            request.Id == requestId && request.ClientUserId == clientUserId);
+
+        // The conditional update claims the open request for just one acceptance.
+        var claimed = await ownedRequest
+            .Where(request => request.Status == ServiceRequestStatus.Open
+                && request.Offers.Any(offer => offer.Id == offerId && offer.Status == ServiceOfferStatus.Pending))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                request => request.Status, ServiceRequestStatus.HasAcceptedOffer), cancellationToken);
+
+        if (claimed == 0)
+        {
+            var belongsToRequest = await ownedRequest
+                .AnyAsync(request => request.Offers.Any(offer => offer.Id == offerId), cancellationToken);
+            return belongsToRequest ? OfferAcceptanceResult.Unavailable : OfferAcceptanceResult.NotFound;
+        }
+
+        var pendingOffers = db.ServiceOffers.Where(offer =>
+            offer.ServiceRequestId == requestId && offer.Status == ServiceOfferStatus.Pending);
+        var accepted = await pendingOffers
+            .Where(offer => offer.Id == offerId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(
+                offer => offer.Status, ServiceOfferStatus.Accepted), cancellationToken);
+
+        if (accepted == 0)
+        {
+            return OfferAcceptanceResult.Unavailable;
+        }
+
+        var agreedPrice = await db.ServiceOffers
+            .Where(offer => offer.Id == offerId)
+            .Select(offer => offer.ProposedPrice)
+            .SingleAsync(cancellationToken);
+
+        await pendingOffers.ExecuteUpdateAsync(setters => setters.SetProperty(
+            offer => offer.Status, ServiceOfferStatus.Rejected), cancellationToken);
+
+        db.WorkOrders.Add(new WorkOrder
+        {
+            ServiceRequestId = requestId,
+            ServiceOfferId = offerId,
+            AgreedPrice = agreedPrice
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return OfferAcceptanceResult.Accepted;
+    }
+
+    private IQueryable<ServiceRequest> EligibleRequests(int masterId, string userId) =>
         db.ServiceRequests
             .Where(request => request.Status == ServiceRequestStatus.Open
                 && request.ClientUserId != userId
                 && db.MasterServices.Any(service => service.MasterProfileId == masterId
-                    && service.ServiceCategoryId == request.ServiceCategoryId))
-            .OrderByDescending(request => request.CreatedAtUtc)
-            .Select(request => new OfferOpportunity(
-                request.Id,
-                request.Title,
-                request.Description,
-                request.City,
-                request.ServiceCategory!.Name,
-                request.Offers.Any(offer => offer.MasterProfileId == masterId)));
+                    && service.ServiceCategoryId == request.ServiceCategoryId));
+
+    private static IQueryable<OfferOpportunity> ToOpportunities(IQueryable<ServiceRequest> requests, int masterId) =>
+        requests.Select(request => new OfferOpportunity(
+            request.Id,
+            request.Title,
+            request.Description,
+            request.City,
+            request.ServiceCategory!.Name,
+            request.Offers.Any(offer => offer.MasterProfileId == masterId)));
 }

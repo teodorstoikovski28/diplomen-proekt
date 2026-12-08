@@ -1,0 +1,42 @@
+@model IReadOnlyList<WorkOrderSummary>
+@{
+    ViewData["Title"] = "Моите поръчки";
+}
+
+<h1>Моите поръчки</h1>
+
+@if (TempData["WorkOrderCreated"] is string message)
+{
+    <p class="alert alert-success" role="status">@message</p>
+}
+
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Все още нямаш поръчки.</p>
+}
+
+<div class="vstack gap-3">
+    @foreach (var order in Model)
+    {
+        var status = order.Status switch
+        {
+            WorkOrderStatus.Confirmed => "Потвърдена",
+            WorkOrderStatus.InProgress => "В изпълнение",
+            WorkOrderStatus.Completed => "Завършена",
+            WorkOrderStatus.Cancelled => "Отменена",
+            WorkOrderStatus.Disputed => "Оспорена",
+            _ => "Неизвестен статус"
+        };
+
+        <article class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="h5">@order.Title</h2>
+                    <span class="badge text-bg-light">@status</span>
+                </div>
+                <p class="small text-muted">Поръчка №@order.Id · @order.City · @order.MasterName</p>
+                <p class="mb-0">Договорена цена <strong>@order.AgreedPrice.ToString("0.00") лв.</strong> · Срок <strong>@order.EstimatedDays дни</strong></p>
+            </div>
+        </article>
+    }
+</div>

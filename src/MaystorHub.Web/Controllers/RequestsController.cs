@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using MaystorHub.Web.Data;
 using MaystorHub.Web.Models;
+using MaystorHub.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -8,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MaystorHub.Web.Controllers;
 
-public class RequestsController(ApplicationDbContext db) : Controller
+public class RequestsController(ApplicationDbContext db, OfferService offers) : Controller
 {
     public async Task<IActionResult> Index()
     {
@@ -40,6 +41,33 @@ public class RequestsController(ApplicationDbContext db) : Controller
             .SingleOrDefaultAsync(request => request.Id == id && request.ClientUserId == clientUserId, cancellationToken);
 
         return request is null ? NotFound() : View(request);
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> AcceptOffer([FromRoute] int id, int offerId, CancellationToken cancellationToken)
+    {
+        var clientUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (clientUserId is null)
+        {
+            return Forbid();
+        }
+
+        var result = await offers.AcceptAsync(id, offerId, clientUserId, cancellationToken);
+        if (result == OfferAcceptanceResult.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result == OfferAcceptanceResult.Unavailable)
+        {
+            TempData["OfferUnavailable"] = "Тази оферта вече не може да бъде приета.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        TempData["WorkOrderCreated"] = "Офертата е приета и поръчката е създадена.";
+        return RedirectToAction(nameof(WorkOrdersController.Index), "WorkOrders");
     }
 
     [Authorize]
