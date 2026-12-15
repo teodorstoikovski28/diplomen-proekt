@@ -22,6 +22,7 @@ public class MasterProfile
     public int YearsExperience { get; set; }
 
     public MasterProfileStatus Status { get; set; } = MasterProfileStatus.Pending;
+    public bool IsDemo { get; set; }
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public ICollection<MasterService> Services { get; set; } = [];

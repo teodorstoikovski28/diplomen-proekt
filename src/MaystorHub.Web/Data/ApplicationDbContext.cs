@@ -37,7 +37,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             new ServiceCategory { Id = 2, Name = "Електро услуги", Description = "Електроинсталации, осветление и дребни ремонти" },
             new ServiceCategory { Id = 3, Name = "Боядисване и шпакловка", Description = "Подготовка и освежаване на стени и тавани" },
             new ServiceCategory { Id = 4, Name = "Монтаж на мебели", Description = "Сглобяване и монтаж на мебели и оборудване" },
-            new ServiceCategory { Id = 5, Name = "Дребни домашни ремонти", Description = "Разнообразни услуги и поправки в дома" }
+            new ServiceCategory { Id = 5, Name = "Дребни домашни ремонти", Description = "Разнообразни услуги и поправки в дома" },
+            new ServiceCategory { Id = 6, Name = "Климатици и отопление", Description = "Монтаж, профилактика и диагностика на климатици и отоплителни системи" },
+            new ServiceCategory { Id = 7, Name = "Плочки и облицовки", Description = "Полагане и подмяна на плочки в бани, кухни и тераси" },
+            new ServiceCategory { Id = 8, Name = "Ремонт на покриви и улуци", Description = "Откриване на течове, подмяна на керемиди и ремонт на водостоци" },
+            new ServiceCategory { Id = 9, Name = "Дограма, врати и щори", Description = "Монтаж, регулиране и ремонт на прозорци, врати и щори" },
+            new ServiceCategory { Id = 10, Name = "Подови настилки", Description = "Полагане на ламинат, винил и первази, ремонт на съществуващи настилки" },
+            new ServiceCategory { Id = 11, Name = "Гипсокартон и изолация", Description = "Изграждане на преградни стени и окачени тавани, монтаж на изолация" },
+            new ServiceCategory { Id = 12, Name = "Ключарски услуги", Description = "Ремонт и подмяна на брави, патрони и дръжки" },
+            new ServiceCategory { Id = 13, Name = "Ремонт на битова техника", Description = "Диагностика и ремонт на перални, съдомиялни, печки и други уреди" },
+            new ServiceCategory { Id = 14, Name = "Градински услуги", Description = "Косене, подрязване на жив плет и сезонна поддръжка на дворове" },
+            new ServiceCategory { Id = 15, Name = "Кухненски монтаж", Description = "Монтаж и регулиране на кухненски шкафове, плотове и мивки" }
         );
 
         builder.Entity<MasterProfile>()

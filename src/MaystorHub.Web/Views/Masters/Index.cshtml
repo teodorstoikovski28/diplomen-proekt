@@ -43,7 +43,13 @@
     <div class="col-md-6 col-lg-4">
         <article class="card h-100 shadow-sm">
             <div class="card-body">
-                <h2 class="h5">@master.DisplayName</h2>
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-1">
+                    <h2 class="h5 mb-0">@master.DisplayName</h2>
+                    @if (master.IsDemo)
+                    {
+                        <span class="badge text-bg-light border">Демо профил</span>
+                    }
+                </div>
                 <p class="text-muted">@master.City · @master.YearsExperience г. опит</p>
                 @if (!string.IsNullOrWhiteSpace(master.Bio))
                 {

@@ -82,6 +82,9 @@ namespace MaystorHub.Web.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("IsDemo")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
@@ -238,6 +241,76 @@ namespace MaystorHub.Web.Data.Migrations
                             Description = "Разнообразни услуги и поправки в дома",
                             IsActive = true,
                             Name = "Дребни домашни ремонти"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Description = "Монтаж, профилактика и диагностика на климатици и отоплителни системи",
+                            IsActive = true,
+                            Name = "Климатици и отопление"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Description = "Полагане и подмяна на плочки в бани, кухни и тераси",
+                            IsActive = true,
+                            Name = "Плочки и облицовки"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Description = "Откриване на течове, подмяна на керемиди и ремонт на водостоци",
+                            IsActive = true,
+                            Name = "Ремонт на покриви и улуци"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Description = "Монтаж, регулиране и ремонт на прозорци, врати и щори",
+                            IsActive = true,
+                            Name = "Дограма, врати и щори"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Description = "Полагане на ламинат, винил и первази, ремонт на съществуващи настилки",
+                            IsActive = true,
+                            Name = "Подови настилки"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Description = "Изграждане на преградни стени и окачени тавани, монтаж на изолация",
+                            IsActive = true,
+                            Name = "Гипсокартон и изолация"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Description = "Ремонт и подмяна на брави, патрони и дръжки",
+                            IsActive = true,
+                            Name = "Ключарски услуги"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Description = "Диагностика и ремонт на перални, съдомиялни, печки и други уреди",
+                            IsActive = true,
+                            Name = "Ремонт на битова техника"
+                        },
+                        new
+                        {
+                            Id = 14,
+                            Description = "Косене, подрязване на жив плет и сезонна поддръжка на дворове",
+                            IsActive = true,
+                            Name = "Градински услуги"
+                        },
+                        new
+                        {
+                            Id = 15,
+                            Description = "Монтаж и регулиране на кухненски шкафове, плотове и мивки",
+                            IsActive = true,
+                            Name = "Кухненски монтаж"
                         });
                 });
 
