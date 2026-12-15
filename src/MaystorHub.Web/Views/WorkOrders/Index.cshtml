@@ -3,7 +3,10 @@
     ViewData["Title"] = "Моите поръчки";
 }
 
-<h1>Моите поръчки</h1>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="mb-0">Моите поръчки</h1>
+    <a asp-controller="Visits" asp-action="Index" class="btn btn-outline-primary">Моите посещения</a>
+</div>
 
 @if (TempData["WorkOrderCreated"] is string message)
 {

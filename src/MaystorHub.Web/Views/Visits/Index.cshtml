@@ -1,4 +1,129 @@
-@{ ViewData["Title"] = "Посещения"; }
-<h1>Посещения</h1>
-<p class="text-muted">Тук ще се управляват уговорените посещения и промените в техния статус.</p>
-<div class="alert alert-light border">Планирането на посещения ще бъде реализирано в Етап 2.</div>
+@model VisitPageViewModel
+@{
+    ViewData["Title"] = "Моите посещения";
+}
+
+@if (Model.Order is { } order)
+{
+    <a asp-controller="WorkOrders" asp-action="Details" asp-route-id="@order.Id" class="d-inline-block mb-3">
+        ← Поръчка №@order.Id
+    </a>
+    <h1>Посещения по поръчката</h1>
+    <p class="text-muted">@order.Title</p>
+}
+else
+{
+    <a asp-controller="WorkOrders" asp-action="Index" class="d-inline-block mb-3">← Моите поръчки</a>
+    <h1>Моите посещения</h1>
+}
+
+@if (TempData["VisitSuccess"] is string success)
+{
+    <p class="alert alert-success" role="status">@success</p>
+}
+@if (TempData["VisitError"] is string error)
+{
+    <p class="alert alert-warning" role="alert">@error</p>
+}
+
+@if (Model.Order is { CanSchedule: true } scheduledOrder)
+{
+    <section class="card card-body shadow-sm my-4" aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading" class="h4">Предложи час</h2>
+        <form asp-action="Schedule" asp-route-id="@scheduledOrder.Id" method="post">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Appointment.StartsAtLocal" class="form-label">Начало на посещението (час в България)</label>
+                    <input asp-for="Appointment.StartsAtLocal" type="datetime-local" class="form-control" required />
+                    <span asp-validation-for="Appointment.StartsAtLocal" class="text-danger"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Appointment.DurationMinutes" class="form-label"></label>
+                    <input asp-for="Appointment.DurationMinutes" class="form-control" min="15" max="480" required />
+                    <span asp-validation-for="Appointment.DurationMinutes" class="text-danger"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Appointment.Notes" class="form-label">Бележка (по избор)</label>
+                    <textarea asp-for="Appointment.Notes" class="form-control" rows="2" maxlength="500"></textarea>
+                    <span asp-validation-for="Appointment.Notes" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary mt-3">Предложи посещение</button>
+        </form>
+    </section>
+}
+
+@if (Model.Visits.Count == 0)
+{
+    <p class="text-muted">Все още няма насрочени посещения.</p>
+}
+
+<div class="vstack gap-3">
+    @foreach (var visit in Model.Visits)
+    {
+        var (label, badgeColor) = visit.Status switch
+        {
+            VisitStatus.Proposed => ("Чака потвърждение", "text-bg-warning"),
+            VisitStatus.Confirmed => ("Потвърдено", "text-bg-success"),
+            VisitStatus.Completed => ("Завършено", "text-bg-secondary"),
+            VisitStatus.Delayed => ("Отбелязано закъснение", "text-bg-danger"),
+            VisitStatus.Cancelled => ("Отменено", "text-bg-secondary"),
+            _ => ("Неизвестен статус", "text-bg-light")
+        };
+        var actions = VisitSchedule.AvailableActions(
+            visit.Order.Status, visit.Status, visit.Order.IsMaster, visit.StartsAtUtc, Model.NowUtc);
+
+        <article class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                    <h2 class="h5 mb-0">@SofiaTime.ToLocal(visit.StartsAtUtc).ToString("dd.MM.yyyy, HH:mm")</h2>
+                    <span class="badge @badgeColor">@label</span>
+                </div>
+                @if (visit.EndsAtUtc is DateTime endsAt)
+                {
+                    <p class="small text-muted mb-1">Край @SofiaTime.ToLocal(endsAt).ToString("dd.MM.yyyy, HH:mm")</p>
+                }
+                @if (Model.Order is null)
+                {
+                    <a asp-controller="WorkOrders" asp-action="Details" asp-route-id="@visit.Order.Id">@visit.Order.Title</a>
+                }
+
+                @if (visit.Status == VisitStatus.Confirmed && visit.StartsAtUtc > Model.NowUtc
+                    && visit.StartsAtUtc <= Model.NowUtc.AddHours(24))
+                {
+                    <p class="text-success-emphasis mt-2 mb-0">Предстои в следващите 24 часа.</p>
+                }
+                else if (visit.Status == VisitStatus.Confirmed && (visit.EndsAtUtc ?? visit.StartsAtUtc) < Model.NowUtc)
+                {
+                    <p class="text-danger-emphasis mt-2 mb-0">Часът е изтекъл. Очаква се актуализация от майстора.</p>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(visit.Notes))
+                {
+                    <p class="order-message-body mt-2 mb-0">@visit.Notes</p>
+                }
+
+                @if (actions.Count > 0)
+                {
+                    <form asp-action="ChangeStatus" asp-route-id="@visit.Id" method="post" class="d-flex flex-wrap gap-2 mt-3">
+                        @foreach (var action in actions)
+                        {
+                            var (buttonLabel, buttonClass) = action switch
+                            {
+                                VisitStatus.Confirmed => ("Потвърди", "btn-primary"),
+                                VisitStatus.Completed => ("Отбележи като завършено", "btn-primary"),
+                                VisitStatus.Delayed => ("Отбележи закъснение", "btn-outline-warning"),
+                                _ => ("Отмени", "btn-outline-danger")
+                            };
+                            <button type="submit" class="btn @buttonClass" name="status" value="@action">@buttonLabel</button>
+                        }
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
