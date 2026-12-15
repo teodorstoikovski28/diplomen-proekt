@@ -1,11 +1,62 @@
-@model IEnumerable<MaystorHub.Web.Models.MasterProfile>
-@{ ViewData["Title"] = "Майстори"; }
+@model MastersIndexViewModel
+@{
+    ViewData["Title"] = "Майстори";
+}
+
 <h1>Одобрени майстори</h1>
-<p class="text-muted">Профилите в този списък се показват след административно одобрение.</p>
-<div class="row g-3">
-@foreach (var master in Model)
+<form asp-action="Index" method="get" class="card card-body my-4" aria-label="Търсене на майстори">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label asp-for="Search" class="form-label">Име или ключова дума</label>
+            <input asp-for="Search" maxlength="100" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="City" class="form-label">Град</label>
+            <input asp-for="City" maxlength="80" class="form-control" />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="CategoryId" class="form-label">Категория</label>
+            <select asp-for="CategoryId" asp-items="Model.Categories" class="form-select">
+                <option value="">Всички категории</option>
+            </select>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <button type="submit" class="btn btn-primary">Търси</button>
+        @if (Model.HasFilters)
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary">Изчисти филтрите</a>
+        }
+    </div>
+</form>
+
+@if (Model.Masters.Count == 0)
 {
-    <div class="col-md-6 col-lg-4"><article class="card h-100 shadow-sm"><div class="card-body"><h2 class="h5">@master.DisplayName</h2><p class="mb-1">@master.City · Опит: @master.YearsExperience г.</p><p>@master.Bio</p><ul class="small">@foreach (var service in master.Services) { <li>@service.ServiceCategory?.Name</li> }</ul></div></article></div>
+    <p class="alert alert-light border">
+        @(Model.HasFilters ? "Няма майстори, които отговарят на търсенето." : "Все още няма одобрени профили.")
+    </p>
+}
+
+<div class="row g-3">
+@foreach (var master in Model.Masters)
+{
+    <div class="col-md-6 col-lg-4">
+        <article class="card h-100 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">@master.DisplayName</h2>
+                <p class="text-muted">@master.City · @master.YearsExperience г. опит</p>
+                @if (!string.IsNullOrWhiteSpace(master.Bio))
+                {
+                    <p>@master.Bio</p>
+                }
+                <ul class="d-flex flex-wrap gap-2 list-unstyled mb-0">
+                    @foreach (var service in master.Services.OrderBy(service => service.ServiceCategory?.Name))
+                    {
+                        <li><span class="badge rounded-pill bg-success-subtle text-success-emphasis">@service.ServiceCategory?.Name</span></li>
+                    }
+                </ul>
+            </div>
+        </article>
+    </div>
 }
 </div>
-@if (!Model.Any()) { <div class="alert alert-light border">Все още няма одобрени профили.</div> }
