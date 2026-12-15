@@ -19,21 +19,85 @@ public sealed class WorkOrdersController(ApplicationDbContext db) : Controller
             return Forbid();
         }
 
-        var orders = await db.WorkOrders
-            .Where(order => order.ServiceRequest!.ClientUserId == userId
-                || order.ServiceOffer!.MasterProfile!.UserId == userId)
+        var orders = await db.WorkOrders.AsNoTracking()
+            .ForParticipant(userId)
             .OrderByDescending(order => order.CreatedAtUtc)
             .ThenByDescending(order => order.Id)
-            .Select(order => new WorkOrderSummary(
-                order.Id,
-                order.ServiceRequest!.Title,
-                order.ServiceRequest.City,
-                order.ServiceOffer!.MasterProfile!.DisplayName,
-                order.AgreedPrice,
-                order.ServiceOffer.EstimatedDays,
-                order.Status))
+            .ToSummaries()
             .ToListAsync(cancellationToken);
 
         return View(orders);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
+        {
+            return Forbid();
+        }
+
+        return await ShowDetailsAsync(id, userId, new SendOrderMessageInput(), cancellationToken);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendMessage(
+        [FromRoute] int id,
+        [Bind(Prefix = "Message")] SendOrderMessageInput message,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId is null)
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return await ShowDetailsAsync(id, userId, message, cancellationToken);
+        }
+
+        var requestId = await db.WorkOrders.ForParticipant(userId)
+            .Where(order => order.Id == id)
+            .Select(order => (int?)order.ServiceRequestId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (requestId is null)
+        {
+            return NotFound();
+        }
+
+        db.ConversationMessages.Add(new ConversationMessage
+        {
+            ServiceRequestId = requestId.Value,
+            SenderUserId = userId,
+            Body = message.Body.Trim()
+        });
+        await db.SaveChangesAsync(cancellationToken);
+
+        return RedirectToAction(nameof(Details), controllerName: null, routeValues: new { id }, fragment: "messages");
+    }
+
+    private async Task<IActionResult> ShowDetailsAsync(
+        int id, string userId, SendOrderMessageInput message, CancellationToken cancellationToken)
+    {
+        var orderQuery = db.WorkOrders.AsNoTracking().ForParticipant(userId).Where(order => order.Id == id);
+        var order = await orderQuery.ToSummaries().SingleOrDefaultAsync(cancellationToken);
+        if (order is null)
+        {
+            return NotFound();
+        }
+
+        var messages = await orderQuery
+            .SelectMany(order => order.ServiceRequest!.Messages.Where(item =>
+                item.SenderUserId == order.ServiceRequest.ClientUserId
+                || item.SenderUserId == order.ServiceOffer!.MasterProfile!.UserId))
+            .OrderBy(item => item.SentAtUtc)
+            .ThenBy(item => item.Id)
+            .Select(item => new OrderMessage(item.Body, item.SentAtUtc, item.SenderUserId == userId))
+            .ToListAsync(cancellationToken);
+
+        return View(nameof(Details), new WorkOrderDetailsViewModel(order, messages, message));
     }
 }

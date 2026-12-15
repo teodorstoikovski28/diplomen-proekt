@@ -1,0 +1,47 @@
+@model WorkOrderDetailsViewModel
+@{
+    ViewData["Title"] = Model.Order.Title;
+}
+
+<a asp-action="Index" class="d-inline-block mb-3">← Моите поръчки</a>
+<h1>@Model.Order.Title</h1>
+<p class="text-muted">Поръчка №@Model.Order.Id · @Model.Order.City · @Model.Order.MasterName</p>
+<p>Договорена цена <strong>@Model.Order.AgreedPrice.ToString("0.00") лв.</strong> · Срок <strong>@Model.Order.EstimatedDays дни</strong></p>
+
+<section id="messages" class="card shadow-sm mt-4" aria-labelledby="messages-heading">
+    <div class="card-body">
+        <h2 id="messages-heading" class="h4">Съобщения по поръчката</h2>
+        @if (Model.Messages.Count == 0)
+        {
+            <p class="text-muted">Все още няма съобщения по тази поръчка.</p>
+        }
+        else
+        {
+            <ol class="list-unstyled vstack gap-2 my-3">
+                @foreach (var message in Model.Messages)
+                {
+                    <li class="rounded border p-3 @(message.IsOwnMessage ? "bg-success-subtle ms-sm-5" : "bg-light me-sm-5")">
+                        <div class="d-flex flex-wrap justify-content-between gap-1">
+                            <strong>@(message.IsOwnMessage ? "Ти" : "Другият участник")</strong>
+                            <time class="small text-muted" datetime="@DateTime.SpecifyKind(message.SentAtUtc, DateTimeKind.Utc).ToString("O")">
+                                @SofiaTime.ToLocal(message.SentAtUtc).ToString("dd.MM.yyyy HH:mm")
+                            </time>
+                        </div>
+                        <p class="order-message-body mb-0 mt-2">@message.Body</p>
+                    </li>
+                }
+            </ol>
+        }
+
+        <form asp-action="SendMessage" asp-route-id="@Model.Order.Id" method="post">
+            <label asp-for="Message.Body" class="form-label"></label>
+            <textarea asp-for="Message.Body" class="form-control" rows="3" maxlength="2000" required></textarea>
+            <span asp-validation-for="Message.Body" class="text-danger"></span>
+            <button type="submit" class="btn btn-primary mt-3">Изпрати</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

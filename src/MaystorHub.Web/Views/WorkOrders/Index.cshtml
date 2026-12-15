@@ -36,6 +36,7 @@
                 </div>
                 <p class="small text-muted">Поръчка №@order.Id · @order.City · @order.MasterName</p>
                 <p class="mb-0">Договорена цена <strong>@order.AgreedPrice.ToString("0.00") лв.</strong> · Срок <strong>@order.EstimatedDays дни</strong></p>
+                <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-outline-primary mt-3">Отвори поръчката</a>
             </div>
         </article>
     }

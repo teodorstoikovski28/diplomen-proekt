@@ -19,3 +19,8 @@ footer { background: #fff; }
 
 .error-panel { max-width: 720px; background: #fff; border: 1px solid #dce9e2; box-shadow: 0 .75rem 2rem rgba(23,59,59,.06); }
 
+.order-message-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
