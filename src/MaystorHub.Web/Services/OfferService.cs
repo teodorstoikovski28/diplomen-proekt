@@ -54,7 +54,15 @@ public sealed class OfferService(ApplicationDbContext db)
             return OfferSubmissionResult.NotApproved;
         }
 
-        var request = await FindAsync(requestId, profileId, userId, cancellationToken);
+        var request = await EligibleRequests(profileId, userId)
+            .Where(item => item.Id == requestId)
+            .Select(item => new
+            {
+                item.Title,
+                item.ClientUserId,
+                HasOffer = item.Offers.Any(offer => offer.MasterProfileId == profileId)
+            })
+            .SingleOrDefaultAsync(cancellationToken);
         if (request is null)
         {
             return OfferSubmissionResult.RequestUnavailable;
@@ -74,6 +82,13 @@ public sealed class OfferService(ApplicationDbContext db)
             Message = message.Trim()
         };
         db.ServiceOffers.Add(offer);
+        db.Notifications.Add(new UserNotification
+        {
+            RecipientUserId = request.ClientUserId,
+            Kind = NotificationKind.OfferReceived,
+            TargetId = requestId,
+            Subject = request.Title
+        });
 
         try
         {

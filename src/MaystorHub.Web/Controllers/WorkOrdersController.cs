@@ -59,20 +59,34 @@ public sealed class WorkOrdersController(ApplicationDbContext db) : Controller
             return await ShowDetailsAsync(id, userId, message, cancellationToken);
         }
 
-        var requestId = await db.WorkOrders.ForParticipant(userId)
+        var recipient = await db.WorkOrders.ForParticipant(userId)
             .Where(order => order.Id == id)
-            .Select(order => (int?)order.ServiceRequestId)
+            .Select(order => new
+            {
+                order.ServiceRequestId,
+                order.ServiceRequest!.Title,
+                UserId = order.ServiceRequest.ClientUserId == userId
+                    ? order.ServiceOffer!.MasterProfile!.UserId
+                    : order.ServiceRequest.ClientUserId
+            })
             .SingleOrDefaultAsync(cancellationToken);
-        if (requestId is null)
+        if (recipient is null)
         {
             return NotFound();
         }
 
         db.ConversationMessages.Add(new ConversationMessage
         {
-            ServiceRequestId = requestId.Value,
+            ServiceRequestId = recipient.ServiceRequestId,
             SenderUserId = userId,
             Body = message.Body.Trim()
+        });
+        db.Notifications.Add(new UserNotification
+        {
+            RecipientUserId = recipient.UserId,
+            Kind = NotificationKind.OrderMessageReceived,
+            TargetId = id,
+            Subject = recipient.Title
         });
         await db.SaveChangesAsync(cancellationToken);
 

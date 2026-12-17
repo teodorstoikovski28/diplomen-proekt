@@ -16,6 +16,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<Visit> Visits => Set<Visit>();
     public DbSet<ConversationMessage> ConversationMessages => Set<ConversationMessage>();
+    public DbSet<UserNotification> Notifications => Set<UserNotification>();
     public DbSet<Review> Reviews => Set<Review>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -146,6 +147,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .WithMany()
             .HasForeignKey(message => message.SenderUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<UserNotification>(notification =>
+        {
+            notification.Property(item => item.Subject).HasMaxLength(120);
+            notification.HasIndex(item => new { item.RecipientUserId, item.Id });
+            notification.HasIndex(item => new { item.RecipientUserId, item.ReadAtUtc });
+            notification.HasOne<IdentityUser>()
+                .WithMany()
+                .HasForeignKey(item => item.RecipientUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<Review>()
             .HasIndex(review => review.WorkOrderId)

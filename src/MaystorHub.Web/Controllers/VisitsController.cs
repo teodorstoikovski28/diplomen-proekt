@@ -129,9 +129,27 @@ public sealed class VisitsController(ApplicationDbContext db) : Controller
             return RedirectToAction(nameof(Index), new { id = visit.Order.Id });
         }
 
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var changed = await visibleVisits
             .Where(item => item.Id == id && item.Status == visit.Status && item.WorkOrder!.Status == visit.Order.Status)
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.Status, next), cancellationToken);
+        if (changed == 1 && next == VisitStatus.Confirmed)
+        {
+            var masterUserId = await visibleVisits.Where(item => item.Id == id)
+                .Select(item => item.WorkOrder!.ServiceOffer!.MasterProfile!.UserId)
+                .SingleAsync(cancellationToken);
+
+            db.Notifications.Add(new UserNotification
+            {
+                RecipientUserId = masterUserId,
+                Kind = NotificationKind.VisitConfirmed,
+                TargetId = visit.Order.Id,
+                Subject = visit.Order.Title
+            });
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
         TempData[changed == 1 ? "VisitSuccess" : "VisitError"] = changed == 1
             ? "Статусът на посещението е обновен."
             : "Посещението вече е променено. Виж текущия му статус.";
