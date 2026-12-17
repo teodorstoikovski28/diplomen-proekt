@@ -69,6 +69,13 @@ public sealed class VisitsController(ApplicationDbContext db) : Controller
         {
             await using var transaction = await db.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable, cancellationToken);
+            var currentOrder = await FindOrderAsync(id, userId, cancellationToken);
+            if (currentOrder?.CanSchedule != true)
+            {
+                TempData["VisitError"] = "Статусът на поръчката вече е променен.";
+                return RedirectToAction(nameof(Index), new { id });
+            }
+
             var overlaps = await db.Visits.AnyAsync(visit =>
                 visit.WorkOrder!.ServiceOffer!.MasterProfile!.UserId == userId
                 && (visit.WorkOrder.Status == WorkOrderStatus.Confirmed || visit.WorkOrder.Status == WorkOrderStatus.InProgress)

@@ -1,6 +1,6 @@
 namespace MaystorHub.Web.Models;
 
-public enum NotificationKind { OfferReceived, OrderMessageReceived, VisitConfirmed }
+public enum NotificationKind { OfferReceived, OrderMessageReceived, VisitConfirmed, WorkOrderCompleted }
 
 public sealed class UserNotification
 {

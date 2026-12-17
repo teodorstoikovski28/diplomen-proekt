@@ -65,6 +65,8 @@ public sealed class NotificationsController(ApplicationDbContext db) : Controlle
             NotificationKind.OrderMessageReceived =>
                 RedirectToAction(nameof(WorkOrdersController.Details), "WorkOrders", route, "messages"),
             NotificationKind.VisitConfirmed => RedirectToAction(nameof(VisitsController.Index), "Visits", route),
+            NotificationKind.WorkOrderCompleted =>
+                RedirectToAction(nameof(WorkOrdersController.Details), "WorkOrders", route, "review"),
             _ => RedirectToAction(nameof(Index))
         };
     }

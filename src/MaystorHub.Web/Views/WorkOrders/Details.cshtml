@@ -4,10 +4,81 @@
 }
 
 <a asp-action="Index" class="d-inline-block mb-3">← Моите поръчки</a>
-<h1>@Model.Order.Title</h1>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <h1 class="mb-0">@Model.Order.Title</h1>
+    <span class="badge @(Model.Order.Status == WorkOrderStatus.Completed ? "text-bg-success" : "text-bg-light")">
+        @Model.Order.StatusLabel
+    </span>
+</div>
+@if (TempData["WorkOrderSuccess"] is string success)
+{
+    <p class="alert alert-success" role="status">@success</p>
+}
+@if (TempData["WorkOrderWarning"] is string warning)
+{
+    <p class="alert alert-warning" role="alert">@warning</p>
+}
 <p class="text-muted">Поръчка №@Model.Order.Id · @Model.Order.City · @Model.Order.MasterName</p>
 <p>Договорена цена <strong>@Model.Order.AgreedPrice.ToString("0.00") лв.</strong> · Срок <strong>@Model.Order.EstimatedDays дни</strong></p>
-<a asp-controller="Visits" asp-action="Index" asp-route-id="@Model.Order.Id" class="btn btn-outline-primary">Посещения по поръчката</a>
+@if (Model.CompletedAtUtc is DateTime completedAt)
+{
+    <p class="small text-muted">Завършена на @SofiaTime.ToLocal(completedAt).ToString("dd.MM.yyyy, HH:mm")</p>
+}
+<div class="d-flex flex-wrap gap-2">
+    <a asp-controller="Visits" asp-action="Index" asp-route-id="@Model.Order.Id" class="btn btn-outline-primary">Посещения по поръчката</a>
+    @if (Model.CanComplete)
+    {
+        <form asp-action="Complete" asp-route-id="@Model.Order.Id" method="post">
+            <button type="submit" class="btn btn-primary">Завърши поръчката</button>
+        </form>
+    }
+</div>
+
+@if (Model.Order.Status == WorkOrderStatus.Completed)
+{
+    <section id="review" class="card shadow-sm mt-4" aria-labelledby="review-heading">
+        <div class="card-body">
+            <h2 id="review-heading" class="h4">Оценка на майстора</h2>
+            @if (Model.Review is { } review)
+            {
+                <p class="mb-2"><span class="text-warning-emphasis" aria-hidden="true">@(new string('★', review.Rating))</span>
+                    <strong>@review.Rating от 5</strong>
+                </p>
+                @if (!string.IsNullOrWhiteSpace(review.Comment))
+                {
+                    <p class="order-message-body mb-0">@review.Comment</p>
+                }
+            }
+            else if (Model.CanReview)
+            {
+                <form asp-action="SubmitReview" asp-route-id="@Model.Order.Id" method="post">
+                    <div class="mb-3">
+                        <label asp-for="ReviewInput.Rating" class="form-label"></label>
+                        <select asp-for="ReviewInput.Rating" class="form-select w-auto" required>
+                            <option value="">Избери от 1 до 5</option>
+                            <option value="5">5 звезди</option>
+                            <option value="4">4 звезди</option>
+                            <option value="3">3 звезди</option>
+                            <option value="2">2 звезди</option>
+                            <option value="1">1 звезда</option>
+                        </select>
+                        <span asp-validation-for="ReviewInput.Rating" class="text-danger"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="ReviewInput.Comment" class="form-label">Коментар (по желание)</label>
+                        <textarea asp-for="ReviewInput.Comment" class="form-control" rows="3" maxlength="1000"></textarea>
+                        <span asp-validation-for="ReviewInput.Comment" class="text-danger"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Публикувай оценката</button>
+                </form>
+            }
+            else
+            {
+                <p class="text-muted mb-0">Очаква се оценка от клиента.</p>
+            }
+        </div>
+    </section>
+}
 
 <section id="messages" class="card shadow-sm mt-4" aria-labelledby="messages-heading">
     <div class="card-body">

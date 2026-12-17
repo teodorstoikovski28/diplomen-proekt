@@ -7,4 +7,15 @@ public sealed record WorkOrderSummary(
     string MasterName,
     decimal AgreedPrice,
     int EstimatedDays,
-    WorkOrderStatus Status);
+    WorkOrderStatus Status)
+{
+    public string StatusLabel => Status switch
+    {
+        WorkOrderStatus.Confirmed => "Потвърдена",
+        WorkOrderStatus.InProgress => "В изпълнение",
+        WorkOrderStatus.Completed => "Завършена",
+        WorkOrderStatus.Cancelled => "Отменена",
+        WorkOrderStatus.Disputed => "Оспорена",
+        _ => "Неизвестен статус"
+    };
+}

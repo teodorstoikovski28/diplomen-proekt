@@ -88,7 +88,11 @@ else
                     <a asp-controller="WorkOrders" asp-action="Details" asp-route-id="@visit.Order.Id">@visit.Order.Title</a>
                 }
 
-                @if (visit.Status == VisitStatus.Confirmed && visit.StartsAtUtc > Model.NowUtc
+                @if (visit.Order.Status == WorkOrderStatus.Completed)
+                {
+                    <p class="text-muted mt-2 mb-0">Поръчката е завършена.</p>
+                }
+                else if (visit.Status == VisitStatus.Confirmed && visit.StartsAtUtc > Model.NowUtc
                     && visit.StartsAtUtc <= Model.NowUtc.AddHours(24))
                 {
                     <p class="text-success-emphasis mt-2 mb-0">Предстои в следващите 24 часа.</p>
